@@ -1,0 +1,452 @@
+<%- include('partials/head', { title: 'VANILLA Builder — Select Template' }) %>
+
+<style>
+  /* ── Index page specific ─── */
+  .hero-section {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Corner accents */
+  .corner-tl, .corner-tr, .corner-bl, .corner-br {
+    position: absolute;
+    width: 60px; height: 60px;
+    border-color: var(--accent-cyan);
+    border-style: solid;
+    opacity: 0.4;
+  }
+  .corner-tl { top: 20px; left: 20px; border-width: 2px 0 0 2px; }
+  .corner-tr { top: 20px; right: 20px; border-width: 2px 2px 0 0; }
+  .corner-bl { bottom: 20px; left: 20px; border-width: 0 0 2px 2px; }
+  .corner-br { bottom: 20px; right: 20px; border-width: 0 2px 2px 0; }
+
+  /* Glow orbs */
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+  }
+  .orb-1 { width: 400px; height: 400px; background: rgba(0,212,255,0.06); top: -100px; right: -100px; }
+  .orb-2 { width: 350px; height: 350px; background: rgba(123,47,255,0.06); bottom: -80px; left: -80px; }
+
+  /* Logo / Brand */
+  .brand-logo {
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #00d4ff 0%, #7b2fff 50%, #00ffb3 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.4em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .brand-desc {
+    font-family: var(--font-body);
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    max-width: 520px;
+    text-align: center;
+    line-height: 1.7;
+  }
+
+  /* Status bar */
+  .status-bar {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--accent-green);
+    margin-bottom: 56px;
+  }
+  .status-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green);
+    animation: blink 2s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* Template card */
+  .template-card {
+    background: rgba(5, 14, 30, 0.8);
+    border: 1px solid var(--border-cyan);
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+    backdrop-filter: blur(20px);
+  }
+  .template-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--card-color, #00d4ff), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .template-card:hover { transform: translateY(-6px); border-color: var(--card-color, var(--accent-cyan)); }
+  .template-card:hover::before { opacity: 0.04; }
+  .template-card.selected { border-color: var(--card-color, var(--accent-cyan)); }
+  .template-card.selected::before { opacity: 0.07; }
+
+  .card-preview {
+    height: 160px;
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--border-cyan);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Wireframe preview inside card */
+  .preview-wire {
+    width: 80%; display: flex; flex-direction: column; gap: 6px;
+  }
+  .wire-bar {
+    border-radius: 3px;
+    background: var(--card-color, var(--accent-cyan));
+    opacity: 0.25;
+    height: 8px;
+  }
+  .wire-bar.tall { height: 28px; opacity: 0.12; }
+  .wire-bar.short { width: 40%; }
+  .wire-bar.medium { width: 65%; }
+  .wire-row { display: flex; gap: 6px; }
+  .wire-block { flex: 1; height: 40px; border-radius: 3px; background: var(--card-color, #00d4ff); opacity: 0.1; border: 1px solid var(--card-color, #00d4ff); }
+
+  .card-icon-badge {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    position: absolute;
+    top: 12px; right: 12px;
+    background: rgba(5,14,30,0.8);
+    border: 1px solid var(--card-color, var(--accent-cyan));
+  }
+  .card-body-custom { padding: 20px 22px 22px; }
+  .card-tag {
+    font-family: var(--font-mono);
+    font-size: 0.6rem; letter-spacing: 0.12em;
+    padding: 3px 10px; border-radius: 20px;
+    border: 1px solid var(--card-color, var(--accent-cyan));
+    color: var(--card-color, var(--accent-cyan));
+    display: inline-block; margin-bottom: 10px;
+  }
+  .card-title-custom {
+    font-family: var(--font-display);
+    font-size: 1rem; font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    color: var(--text-primary);
+  }
+  .card-desc-custom {
+    font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .default-pages-list {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 18px;
+  }
+  .page-pill {
+    font-family: var(--font-mono);
+    font-size: 0.58rem; letter-spacing: 0.08em;
+    padding: 3px 10px; border-radius: 20px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text-muted);
+  }
+
+  /* Select button */
+  .btn-select {
+    width: 100%;
+    font-family: var(--font-display);
+    font-size: 0.68rem; letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--card-color, var(--accent-cyan));
+    color: var(--card-color, var(--accent-cyan));
+    background: transparent;
+    transition: var(--transition);
+    cursor: pointer;
+  }
+  .btn-select:hover, .template-card.selected .btn-select {
+    background: var(--card-color, var(--accent-cyan));
+    color: var(--bg-primary);
+    font-weight: 700;
+  }
+
+  /* Launch button */
+  .btn-launch {
+    font-family: var(--font-display);
+    font-size: 0.8rem; font-weight: 700;
+    letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 16px 48px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+    color: var(--bg-primary);
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 30px rgba(0,212,255,0.3);
+  }
+  .btn-launch::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(255,255,255,0.1), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.5s;
+  }
+  .btn-launch:hover { transform: translateY(-2px); box-shadow: 0 0 50px rgba(0,212,255,0.5); }
+  .btn-launch:hover::before { transform: translateX(100%); }
+  .btn-launch:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* Data source badge */
+  .data-source-badge {
+    font-family: var(--font-mono);
+    font-size: 0.62rem; letter-spacing: 0.1em;
+    color: var(--text-muted);
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: rgba(0,212,255,0.04);
+    border: 1px solid var(--border-cyan);
+  }
+
+  @keyframes fadeInUp {
+    from { opacity:0; transform:translateY(24px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .fade-in-up { animation: fadeInUp 0.6s ease both; }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+  .delay-4 { animation-delay: 0.4s; }
+  .delay-5 { animation-delay: 0.5s; }
+
+  #loading-screen {
+    position: fixed; inset: 0;
+    background: var(--bg-primary);
+    z-index: 9998;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 20px;
+    transition: opacity 0.5s;
+  }
+  .loader-text {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--accent-cyan);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .loader-bar {
+    width: 200px; height: 2px;
+    background: var(--border-cyan);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .loader-fill {
+    height: 100%;
+    background: var(--accent-cyan);
+    border-radius: 1px;
+    animation: load 1.5s ease both;
+    box-shadow: 0 0 10px var(--accent-cyan);
+  }
+  @keyframes load { from{width:0} to{width:100%} }
+</style>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+  <div class="brand-logo" style="font-size:2rem">VANILLA</div>
+  <div class="loader-text">FETCHING DATA FROM GITHUB...</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<!-- Main Page -->
+<div class="hero-section" id="main-content" style="display:none;">
+  <!-- Corner Decorations -->
+  <div class="corner-tl"></div>
+  <div class="corner-tr"></div>
+  <div class="corner-bl"></div>
+  <div class="corner-br"></div>
+  <!-- Glow Orbs -->
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <!-- Header Brand -->
+  <div class="text-center mb-2 fade-in-up">
+    <div class="brand-logo">VANILLA</div>
+    <div class="brand-sub">Website Builder v1.0</div>
+  </div>
+
+  <!-- Status -->
+  <div class="status-bar fade-in-up delay-1">
+    <div class="status-dot"></div>
+    <span>SYSTEM ONLINE</span>
+    <span style="opacity:0.4">·</span>
+    <span id="data-source-label">LOADING...</span>
+  </div>
+
+  <p class="brand-desc fade-in-up delay-1" style="margin-bottom:48px;">
+    Choose a template to begin crafting your digital presence. All templates are loaded dynamically from a GitHub JSON source.
+  </p>
+
+  <!-- Template Cards -->
+  <div class="container fade-in-up delay-2" style="max-width:1100px;">
+    <div class="row g-4 justify-content-center" id="templates-grid">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- Data Source Badge -->
+  <div class="data-source-badge fade-in-up delay-3 mt-5">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+    </svg>
+    <span>DATA SOURCE: <span id="github-label" style="color:var(--accent-cyan)">GitHub JSON (local/data/templates.json)</span></span>
+  </div>
+
+  <!-- Launch Button -->
+  <div class="mt-5 fade-in-up delay-4">
+    <button class="btn-launch" id="launch-btn" disabled onclick="launchBuilder()">
+      ◈ &nbsp; Launch Builder
+    </button>
+    <p class="text-center mt-3 font-mono" style="font-size:0.65rem;color:var(--text-muted);letter-spacing:0.1em;" id="selection-hint">SELECT A TEMPLATE TO CONTINUE</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let selectedTemplate = null;
+
+  // ── Load templates from API (backed by GitHub JSON) ──
+  async function loadTemplates() {
+    try {
+      const res = await fetch('/api/data');
+      const json = await res.json();
+
+      if (!json.success) throw new Error('API error');
+
+      const { templates } = json.data;
+      renderTemplates(templates);
+
+      // Hide loader
+      document.getElementById('loading-screen').style.opacity = '0';
+      setTimeout(() => {
+        document.getElementById('loading-screen').style.display = 'none';
+        document.getElementById('main-content').style.display = 'flex';
+      }, 500);
+
+      document.getElementById('data-source-label').textContent = `${templates.length} TEMPLATES LOADED`;
+
+    } catch (err) {
+      console.error(err);
+      document.querySelector('.loader-text').textContent = 'ERROR: Could not fetch data';
+    }
+  }
+
+  function renderTemplates(templates) {
+    const grid = document.getElementById('templates-grid');
+    grid.innerHTML = templates.map((t, i) => `
+      <div class="col-12 col-md-4">
+        <div class="template-card" id="card-${t.id}" style="--card-color:${t.color}"
+             onclick="selectTemplate('${t.id}', this)">
+
+          <!-- Preview Wireframe -->
+          <div class="card-preview">
+            <div class="preview-wire">
+              <div class="wire-bar tall" style="width:100%;"></div>
+              <div class="wire-bar short" style="background:${t.color};opacity:0.2;height:4px;"></div>
+              <div class="wire-row">
+                <div class="wire-block" style="border-color:${t.color};background:${t.color};"></div>
+                <div class="wire-block" style="border-color:${t.color};background:${t.color};"></div>
+                <div class="wire-block" style="border-color:${t.color};background:${t.color};"></div>
+              </div>
+              <div class="wire-bar medium" style="background:${t.color};opacity:0.15;"></div>
+            </div>
+            <div class="card-icon-badge" style="border-color:${t.color};">
+              <i data-feather="${t.icon}" style="width:18px;height:18px;color:${t.color};"></i>
+            </div>
+          </div>
+
+          <!-- Card Body -->
+          <div class="card-body-custom">
+            <div class="card-tag">${t.tag}</div>
+            <div class="card-title-custom">${t.name}</div>
+            <div class="card-desc-custom">${t.description}</div>
+
+            <!-- Default Pages -->
+            <div class="default-pages-list">
+              ${t.defaultPages.map(p => `<span class="page-pill">${p}</span>`).join('')}
+            </div>
+
+            <button class="btn-select">◈ &nbsp; Select Template</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    feather.replace();
+  }
+
+  function selectTemplate(id, el) {
+    // Deselect all
+    document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+    // Select this
+    el.classList.add('selected');
+    selectedTemplate = id;
+
+    document.getElementById('launch-btn').disabled = false;
+    document.getElementById('selection-hint').textContent = `TEMPLATE SELECTED — READY TO LAUNCH`;
+    document.getElementById('selection-hint').style.color = 'var(--accent-cyan)';
+  }
+
+  async function launchBuilder() {
+    if (!selectedTemplate) return;
+
+    const btn = document.getElementById('launch-btn');
+    btn.textContent = '⟳ INITIALIZING...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/api/template', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ templateId: selectedTemplate })
+      });
+      const json = await res.json();
+      if (json.success) {
+        window.location.href = '/builder';
+      }
+    } catch (err) {
+      btn.textContent = '✕ ERROR — RETRY';
+      btn.disabled = false;
+    }
+  }
+
+  loadTemplates();
+</script>
+</body>
+</html>

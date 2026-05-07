@@ -1,0 +1,140 @@
+{
+  "templates": [
+    {
+      "id": "business",
+      "name": "Business Pro",
+      "description": "A sleek, corporate-grade template for modern businesses and enterprises.",
+      "icon": "briefcase",
+      "tag": "Most Popular",
+      "color": "#00d4ff",
+      "defaultPages": ["Home", "About", "Services", "Contact"],
+      "defaultSections": ["hero", "services", "about", "contact"]
+    },
+    {
+      "id": "portfolio",
+      "name": "Portfolio Elite",
+      "description": "Showcase your creative work with a cutting-edge portfolio template.",
+      "icon": "layers",
+      "tag": "Creative",
+      "color": "#7b2fff",
+      "defaultPages": ["Home", "Work", "About Me", "Contact"],
+      "defaultSections": ["hero", "about", "contact"]
+    },
+    {
+      "id": "ecommerce",
+      "name": "Commerce X",
+      "description": "A powerful e-commerce template built for high-conversion online stores.",
+      "icon": "shopping-cart",
+      "tag": "Trending",
+      "color": "#00ffb3",
+      "defaultPages": ["Home", "Shop", "Cart", "Contact"],
+      "defaultSections": ["hero", "services", "cart", "contact"]
+    }
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "name": "Header / Hero",
+      "icon": "layout",
+      "description": "Main hero banner with title and CTA",
+      "position": "top",
+      "color": "#00d4ff",
+      "fields": ["Title", "Subtitle", "CTA Button"]
+    },
+    {
+      "id": "navbar",
+      "name": "Navigation Bar",
+      "icon": "menu",
+      "description": "Top navigation menu with links",
+      "position": "top",
+      "color": "#00b4d8",
+      "fields": ["Brand Name", "Nav Links"]
+    },
+    {
+      "id": "services",
+      "name": "Services",
+      "icon": "grid",
+      "description": "Showcase your services in card layout",
+      "position": "middle",
+      "color": "#7b2fff",
+      "fields": ["Section Title", "Service 1", "Service 2", "Service 3"]
+    },
+    {
+      "id": "about",
+      "name": "About",
+      "icon": "user",
+      "description": "Company or personal about section",
+      "position": "middle",
+      "color": "#9d4edd",
+      "fields": ["Headline", "Description", "Image"]
+    },
+    {
+      "id": "contact",
+      "name": "Contact",
+      "icon": "mail",
+      "description": "Contact form and information",
+      "position": "middle",
+      "color": "#00ffb3",
+      "fields": ["Email", "Phone", "Address", "Form Fields"]
+    },
+    {
+      "id": "comparison",
+      "name": "Comparison Table",
+      "icon": "columns",
+      "description": "Feature comparison table for pricing plans",
+      "position": "middle",
+      "color": "#f72585",
+      "fields": ["Plan A", "Plan B", "Plan C", "Features List"]
+    },
+    {
+      "id": "dashboard",
+      "name": "Dashboard",
+      "icon": "bar-chart-2",
+      "description": "Analytics and metrics dashboard view",
+      "position": "middle",
+      "color": "#4cc9f0",
+      "fields": ["Metric 1", "Metric 2", "Chart", "Data Table"]
+    },
+    {
+      "id": "login",
+      "name": "Login",
+      "icon": "log-in",
+      "description": "User login form section",
+      "position": "middle",
+      "color": "#ffd60a",
+      "fields": ["Email", "Password", "Submit Button"]
+    },
+    {
+      "id": "signup",
+      "name": "Sign Up",
+      "icon": "user-plus",
+      "description": "User registration form section",
+      "position": "middle",
+      "color": "#fb5607",
+      "fields": ["Name", "Email", "Password", "Confirm Password"]
+    },
+    {
+      "id": "cart",
+      "name": "Cart",
+      "icon": "shopping-bag",
+      "description": "Shopping cart and checkout section",
+      "position": "middle",
+      "color": "#3a86ff",
+      "fields": ["Product List", "Quantities", "Total", "Checkout Button"]
+    },
+    {
+      "id": "footer",
+      "name": "Footer",
+      "icon": "minus-square",
+      "description": "Site footer with links and copyright",
+      "position": "bottom",
+      "color": "#adb5bd",
+      "fields": ["Brand", "Links", "Social Icons", "Copyright"]
+    }
+  ],
+  "meta": {
+    "version": "1.0.0",
+    "source": "GitHub JSON",
+    "lastUpdated": "2024-01-01"
+  }
+}

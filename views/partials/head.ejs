@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof title !== 'undefined' ? title : 'VANILLA Builder' %></title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- Feather Icons CDN -->
+  <script src="https://unpkg.com/feather-icons@4.29.0/dist/feather.min.js"></script>
+
+  <style>
+    /* ── CSS Variables ─────────────────────────────── */
+    :root {
+      --bg-primary:    #040d1a;
+      --bg-secondary:  #071428;
+      --bg-card:       rgba(0, 212, 255, 0.03);
+      --bg-sidebar:    #050e1e;
+      --border-cyan:   rgba(0, 212, 255, 0.2);
+      --border-purple: rgba(123, 47, 255, 0.3);
+      --accent-cyan:   #00d4ff;
+      --accent-purple: #7b2fff;
+      --accent-green:  #00ffb3;
+      --text-primary:  #e2e8f0;
+      --text-muted:    #6b8aad;
+      --text-accent:   #00d4ff;
+      --font-display:  'Orbitron', monospace;
+      --font-body:     'Rajdhani', sans-serif;
+      --font-mono:     'JetBrains Mono', monospace;
+      --glow-cyan:     0 0 20px rgba(0, 212, 255, 0.3);
+      --glow-purple:   0 0 20px rgba(123, 47, 255, 0.3);
+      --transition:    all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ── Base Reset ────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--accent-cyan); border-radius: 3px; }
+
+    /* ── Typography ─────────────────────────────────── */
+    .font-display  { font-family: var(--font-display); }
+    .font-body     { font-family: var(--font-body); }
+    .font-mono     { font-family: var(--font-mono); }
+    .text-cyan     { color: var(--accent-cyan) !important; }
+    .text-purple   { color: var(--accent-purple) !important; }
+    .text-green    { color: var(--accent-green) !important; }
+    .text-muted-custom { color: var(--text-muted) !important; }
+
+    /* ── Grid background ────────────────────────────── */
+    .grid-bg {
+      background-image:
+        linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* ── Glow Effects ───────────────────────────────── */
+    .glow-cyan   { box-shadow: var(--glow-cyan) !important; }
+    .glow-purple { box-shadow: var(--glow-purple) !important; }
+    .text-glow-cyan { text-shadow: 0 0 15px rgba(0,212,255,0.6); }
+
+    /* ── Cards ──────────────────────────────────────── */
+    .nexus-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: 12px;
+      transition: var(--transition);
+      backdrop-filter: blur(10px);
+    }
+    .nexus-card:hover {
+      border-color: var(--accent-cyan);
+      box-shadow: var(--glow-cyan);
+      transform: translateY(-2px);
+    }
+
+    /* ── Buttons ────────────────────────────────────── */
+    .btn-nexus {
+      font-family: var(--font-display);
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border-radius: 6px;
+      transition: var(--transition);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: transparent;
+      padding: 8px 20px;
+    }
+    .btn-nexus:hover {
+      background: var(--accent-cyan);
+      color: var(--bg-primary);
+      box-shadow: var(--glow-cyan);
+    }
+    .btn-nexus-filled {
+      background: var(--accent-cyan);
+      color: var(--bg-primary);
+      font-weight: 700;
+    }
+    .btn-nexus-filled:hover {
+      background: transparent;
+      color: var(--accent-cyan);
+      box-shadow: var(--glow-cyan);
+    }
+    .btn-nexus-purple {
+      border-color: var(--accent-purple);
+      color: var(--accent-purple);
+    }
+    .btn-nexus-purple:hover {
+      background: var(--accent-purple);
+      color: #fff;
+      box-shadow: var(--glow-purple);
+    }
+    .btn-nexus-sm {
+      font-size: 0.6rem;
+      padding: 4px 12px;
+    }
+
+    /* ── Badge ──────────────────────────────────────── */
+    .nexus-badge {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      padding: 3px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+    }
+
+    /* ── Divider ─────────────────────────────────────── */
+    .nexus-divider {
+      border: none;
+      border-top: 1px solid var(--border-cyan);
+      opacity: 1;
+    }
+
+    /* ── Animated scan line ─────────────────────────── */
+    @keyframes scanline {
+      0%   { top: -5%; }
+      100% { top: 105%; }
+    }
+    .scanline-container { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9999; overflow:hidden; }
+    .scanline {
+      position: absolute; left:0; width:100%; height:2px;
+      background: linear-gradient(transparent, rgba(0,212,255,0.04), transparent);
+      animation: scanline 8s linear infinite;
+    }
+
+    /* ── Corner brackets ────────────────────────────── */
+    .bracket-box {
+      position: relative;
+    }
+    .bracket-box::before, .bracket-box::after {
+      content: '';
+      position: absolute;
+      width: 12px; height: 12px;
+      border-color: var(--accent-cyan);
+      border-style: solid;
+    }
+    .bracket-box::before { top:0; left:0; border-width: 2px 0 0 2px; }
+    .bracket-box::after  { bottom:0; right:0; border-width: 0 2px 2px 0; }
+
+    /* ── Toast ──────────────────────────────────────── */
+    #nexus-toast-container {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      z-index: 10000;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .nexus-toast {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 8px;
+      padding: 10px 16px;
+      color: var(--accent-cyan);
+      box-shadow: var(--glow-cyan);
+      animation: toastIn 0.3s ease;
+      min-width: 240px;
+    }
+    @keyframes toastIn {
+      from { opacity:0; transform: translateX(20px); }
+      to   { opacity:1; transform: translateX(0); }
+    }
+
+    /* ── Modal overrides ─────────────────────────────── */
+    .modal-content {
+      background: var(--bg-secondary) !important;
+      border: 1px solid var(--border-cyan) !important;
+      border-radius: 12px !important;
+    }
+    .modal-header {
+      border-bottom: 1px solid var(--border-cyan) !important;
+    }
+    .form-control, .form-select {
+      background: rgba(0,212,255,0.05) !important;
+      border: 1px solid var(--border-cyan) !important;
+      color: var(--text-primary) !important;
+      font-family: var(--font-body) !important;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--accent-cyan) !important;
+      box-shadow: 0 0 0 2px rgba(0,212,255,0.2) !important;
+    }
+
+    /* ── Utility ─────────────────────────────────────── */
+    .cursor-pointer { cursor: pointer; }
+    .letter-spacing-2 { letter-spacing: 0.15em; }
+    .letter-spacing-1 { letter-spacing: 0.08em; }
+  </style>
+</head>
+<body class="grid-bg">
+  <!-- Scan line overlay -->
+  <div class="scanline-container">
+    <div class="scanline"></div>
+  </div>
+  <!-- Toast container -->
+  <div id="nexus-toast-container"></div>

@@ -1,0 +1,863 @@
+<%- include('partials/head', { title: 'VANILLA Builder — Workspace' }) %>
+
+<style>
+  /* ── Builder Layout ───────────────────────────────── */
+  body { overflow: hidden; }
+  .btn-nexus:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Top bar (fixed) */
+  #top-bar {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 52px; z-index: 1000;
+    background: rgba(4,13,26,0.95);
+    border-bottom: 1px solid var(--border-cyan);
+    backdrop-filter: blur(20px);
+    display: flex; align-items: center;
+    padding: 0 20px;
+    gap: 16px;
+  }
+
+  /* Toolbar (fixed, below top bar) */
+  #toolbar {
+    position: fixed; top: 52px; left: 0; right: 0;
+    height: 44px; z-index: 999;
+    background: rgba(5,14,30,0.9);
+    border-bottom: 1px solid rgba(0,212,255,0.1);
+    backdrop-filter: blur(10px);
+    display: flex; align-items: center;
+    padding: 0 20px;
+    gap: 10px;
+  }
+
+  /* Main workspace */
+  #workspace {
+    position: fixed;
+    top: 96px; bottom: 36px;
+    left: 0; right: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* Left sidebar */
+  #sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-cyan);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #sidebar-header {
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid rgba(0,212,255,0.1);
+    flex-shrink: 0;
+  }
+  #pages-tree {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 0;
+  }
+
+  /* Page item */
+  .page-item {
+    display: flex; align-items: center; gap: 0;
+    padding: 0 8px;
+    margin: 2px 0;
+    position: relative;
+  }
+  .page-item-btn {
+    flex: 1;
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: var(--transition);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    text-align: left;
+    min-width: 0;
+  }
+  .page-item-btn:hover {
+    background: rgba(0,212,255,0.05);
+    color: var(--text-primary);
+    border-color: rgba(0,212,255,0.1);
+  }
+  .page-item-btn.active {
+    background: rgba(0,212,255,0.08);
+    color: var(--accent-cyan);
+    border-color: rgba(0,212,255,0.25);
+  }
+  .page-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .page-level-indent { flex-shrink: 0; }
+
+  .add-sub-btn {
+    width: 22px; height: 22px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,212,255,0.2);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px; line-height: 1;
+    cursor: pointer; transition: var(--transition);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-left: 3px;
+  }
+  .add-sub-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(0,212,255,0.1); }
+
+  .del-page-btn {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: transparent;
+    font-size: 11px;
+    cursor: pointer; transition: var(--transition);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-left: 2px;
+  }
+  .page-item:hover .del-page-btn { color: rgba(255,80,80,0.5); }
+  .del-page-btn:hover { color: #ff5050 !important; background: rgba(255,80,80,0.1); }
+
+  /* Section indicators in sidebar */
+  .page-section-count {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: rgba(0,212,255,0.1);
+    color: var(--accent-cyan);
+    flex-shrink: 0;
+  }
+
+  /* Sidebar bottom */
+  #sidebar-footer {
+    padding: 12px;
+    border-top: 1px solid rgba(0,212,255,0.1);
+    flex-shrink: 0;
+  }
+
+  /* Right canvas */
+  #canvas {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    background: var(--bg-primary);
+    position: relative;
+  }
+
+  /* Canvas header */
+  #canvas-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .canvas-actions {
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Canvas empty state */
+  #canvas-empty {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 400px;
+    border: 2px dashed var(--border-cyan);
+    border-radius: 16px;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 48px;
+    transition: var(--transition);
+  }
+  #canvas-empty:hover { border-color: rgba(0,212,255,0.4); }
+
+  /* Section blocks */
+  .section-block {
+    border: 1px solid var(--border-cyan);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: var(--transition);
+    position: relative;
+    background: rgba(5,14,30,0.5);
+  }
+  .section-block:hover { border-color: rgba(0,212,255,0.5); box-shadow: 0 0 15px rgba(0,212,255,0.08); }
+  .section-block.dragging { opacity: 0.5; border-style: dashed; }
+  .section-block.drag-over { border-color: var(--accent-purple); box-shadow: 0 0 15px rgba(123,47,255,0.3); }
+
+  /* Section block header */
+  .section-block-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(0,212,255,0.1);
+    cursor: grab;
+  }
+  .section-block-header:active { cursor: grabbing; }
+  .section-color-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .section-label {
+    font-family: var(--font-display);
+    font-size: 0.62rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-muted);
+  }
+  .section-name {
+    font-family: var(--font-body);
+    font-size: 0.9rem; font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+  }
+  .section-position-badge {
+    font-family: var(--font-mono); font-size: 0.55rem;
+    padding: 2px 7px; border-radius: 10px; letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .pos-top    { background: rgba(0,212,255,0.12); color: var(--accent-cyan); border: 1px solid rgba(0,212,255,0.2); }
+  .pos-middle { background: rgba(123,47,255,0.12); color: var(--accent-purple); border: 1px solid rgba(123,47,255,0.2); }
+  .pos-bottom { background: rgba(173,181,189,0.1); color: #adb5bd; border: 1px solid rgba(173,181,189,0.2); }
+
+  /* Section wireframe content */
+  .section-block-body {
+    padding: 14px 16px;
+  }
+
+  /* Wireframe elements */
+  .wire-skeleton {
+    background: rgba(255,255,255,0.04);
+    border: 1px dashed rgba(255,255,255,0.08);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.15);
+    font-family: var(--font-mono);
+    font-size: 0.6rem; letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Section actions */
+  .section-actions {
+    display: flex; gap: 6px; margin-left: auto;
+  }
+  .section-action-btn {
+    width: 24px; height: 24px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    cursor: pointer; transition: var(--transition);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .section-action-btn:hover.del-section-btn { border-color: #ff5050; color: #ff5050; background: rgba(255,80,80,0.1); }
+  .section-action-btn:hover.preview-section-btn { border-color: var(--accent-cyan); color: var(--accent-cyan); background: rgba(0,212,255,0.1); }
+  .section-action-btn:hover.move-btn { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+
+  /* Bottom status bar */
+  #status-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: 36px;
+    background: rgba(4,13,26,0.95);
+    border-top: 1px solid var(--border-cyan);
+    display: flex; align-items: center;
+    padding: 0 20px;
+    gap: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    z-index: 1000;
+  }
+  .status-seg { display: flex; align-items: center; gap: 6px; }
+  .status-sep { color: rgba(0,212,255,0.2); }
+
+  /* ── Add Section Drawer ─── */
+  #addSectionModal .modal-dialog {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    width: min(480px, 100vw);
+    max-width: min(480px, 100vw);
+    height: 100%;
+    transform: translateX(100%);
+    transition: transform 0.28s ease-out;
+    display: flex;
+    align-items: stretch;
+  }
+  #addSectionModal.show .modal-dialog {
+    transform: translateX(0);
+  }
+  #addSectionModal .modal-content {
+    height: 100%;
+    border-radius: 14px 0 0 14px !important;
+    border-right: 0 !important;
+    box-shadow: -18px 0 40px rgba(0,0,0,0.35);
+  }
+  #addSectionModal .modal-body {
+    overflow-y: auto;
+    padding-bottom: 24px;
+  }
+  .section-option {
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(0,212,255,0.15);
+    background: rgba(0,212,255,0.02);
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 8px;
+  }
+  .section-option:hover {
+    border-color: var(--option-color, var(--accent-cyan));
+    background: rgba(0,212,255,0.06);
+    transform: translateX(3px);
+  }
+  .section-option-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--option-color, var(--accent-cyan));
+    flex-shrink: 0;
+  }
+  .section-option-info { flex: 1; min-width: 0; }
+  .section-option-name {
+    font-family: var(--font-body); font-size: 0.9rem; font-weight: 600;
+    color: var(--text-primary); margin-bottom: 2px;
+  }
+  .section-option-desc { font-size: 0.78rem; color: var(--text-muted); }
+  .section-option-pos {
+    font-family: var(--font-mono); font-size: 0.58rem;
+    padding: 2px 8px; border-radius: 10px;
+    border: 1px solid var(--option-color, var(--accent-cyan));
+    color: var(--option-color, var(--accent-cyan));
+    flex-shrink: 0;
+  }
+  .section-option-preview {
+    border: 1px solid var(--option-color, var(--accent-cyan));
+    color: var(--option-color, var(--accent-cyan));
+    background: transparent;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--font-display);
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 4px;
+    flex-shrink: 0;
+    transition: var(--transition);
+  }
+  .section-option-preview:hover {
+    background: var(--option-color, var(--accent-cyan));
+    color: var(--bg-primary);
+  }
+
+  /* ── Wireframe block types ─── */
+  .wire-hero {
+    height: 90px;
+    background: linear-gradient(90deg, rgba(0,212,255,0.04), rgba(0,212,255,0.01));
+    border: 1px dashed rgba(0,212,255,0.15);
+    border-radius: 6px;
+    display: flex; align-items: center; padding: 16px;
+    gap: 12px;
+  }
+  .wire-cards { display: flex; gap: 10px; height: 70px; }
+  .wire-card { flex: 1; border: 1px dashed rgba(255,255,255,0.1); border-radius: 6px; background: rgba(255,255,255,0.02); display: flex; align-items: center; justify-content: center; }
+  .wire-form { display: flex; flex-direction: column; gap: 8px; }
+  .wire-input { height: 28px; border: 1px dashed rgba(255,255,255,0.12); border-radius: 4px; background: rgba(255,255,255,0.02); }
+  .wire-btn { height: 32px; border-radius: 4px; background: rgba(0,212,255,0.1); border: 1px dashed rgba(0,212,255,0.25); display: flex; align-items: center; justify-content: center; }
+  .wire-table { border: 1px dashed rgba(255,255,255,0.1); border-radius: 6px; overflow: hidden; }
+  .wire-table-row { display: flex; border-bottom: 1px dashed rgba(255,255,255,0.05); }
+  .wire-table-cell { flex: 1; height: 24px; border-right: 1px dashed rgba(255,255,255,0.05); background: rgba(255,255,255,0.01); }
+  .wire-table-cell:last-child { border-right: none; }
+  .wire-table-row:first-child .wire-table-cell { background: rgba(0,212,255,0.05); height: 28px; }
+  .wire-dashboard { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; height: 80px; }
+  .wire-metric { border: 1px dashed rgba(255,255,255,0.1); border-radius: 4px; background: rgba(255,255,255,0.02); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; }
+  .wire-chart { border: 1px dashed rgba(255,255,255,0.1); border-radius: 4px; background: rgba(255,255,255,0.02); display: flex; align-items: flex-end; padding: 6px; gap: 3px; }
+  .wire-bar-chart { flex: 1; border-radius: 2px; background: rgba(0,212,255,0.2); }
+  .wire-nav { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 1px dashed rgba(255,255,255,0.1); border-radius: 4px; }
+  .wire-nav-dot { width: 40px; height: 10px; border-radius: 2px; background: rgba(0,212,255,0.2); }
+  .wire-nav-links { display: flex; gap: 8px; flex: 1; }
+  .wire-nav-link { width: 36px; height: 8px; border-radius: 2px; background: rgba(255,255,255,0.1); }
+  .wire-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wire-cart-item { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .wire-cart-thumb { width: 36px; height: 36px; border-radius: 4px; background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.1); flex-shrink: 0; }
+  .wire-line { height: 8px; border-radius: 2px; background: rgba(255,255,255,0.08); }
+  .wire-footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px; }
+  .wire-footer-col { display: flex; flex-direction: column; gap: 5px; }
+
+  /* ── Page preview ─── */
+  .modal-preview-dialog {
+    max-width: min(1120px, calc(100vw - 32px));
+  }
+  .preview-shell {
+    border: 1px solid var(--border-cyan);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .preview-browser-bar {
+    height: 34px;
+    background: #eef3f8;
+    border-bottom: 1px solid #d7e0ea;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 12px;
+    color: #64748b;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+  }
+  .preview-dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: #cbd5e1;
+  }
+  .preview-address {
+    flex: 1;
+    height: 18px;
+    border-radius: 4px;
+    background: #fff;
+    border: 1px solid #dbe4ee;
+    display: flex; align-items: center;
+    padding: 0 8px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .page-preview-output {
+    max-height: 68vh;
+    overflow-y: auto;
+    background: #fff;
+    color: #0f172a;
+    font-family: Arial, sans-serif;
+  }
+  .preview-site {
+    min-height: 520px;
+    background: #fff;
+  }
+  .preview-section {
+    padding: 56px clamp(24px, 5vw, 72px);
+    border-bottom: 1px solid #e8eef5;
+    --preview-soft: color-mix(in srgb, var(--preview-color, #00d4ff) 12%, white);
+  }
+  .preview-section:last-child { border-bottom: none; }
+  .preview-section h1,
+  .preview-section h2,
+  .preview-section h3,
+  .preview-section p {
+    margin: 0;
+    letter-spacing: 0;
+  }
+  .preview-section h1 {
+    font-size: clamp(2rem, 5vw, 4.25rem);
+    line-height: 0.95;
+    font-weight: 800;
+    max-width: 760px;
+  }
+  .preview-section h2 {
+    font-size: clamp(1.7rem, 3vw, 2.6rem);
+    line-height: 1.05;
+    font-weight: 800;
+  }
+  .preview-section h3 {
+    color: #0f172a;
+    font-size: 1.05rem;
+    font-weight: 800;
+  }
+  .preview-section p {
+    color: #475569;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .preview-kicker {
+    color: var(--preview-color, #00d4ff);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .preview-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 42px;
+    border-radius: 6px;
+    background: var(--preview-color, #00d4ff);
+    color: #04101c;
+    padding: 0 18px;
+    font-weight: 800;
+    border: none;
+  }
+  .preview-grid-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr);
+    gap: clamp(24px, 5vw, 56px);
+    align-items: center;
+  }
+  .preview-card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 28px;
+  }
+  .preview-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 20px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(15,23,42,0.06);
+  }
+  .preview-icon-box {
+    width: 42px; height: 42px;
+    border-radius: 8px;
+    background: var(--preview-soft);
+    color: var(--preview-color, #00d4ff);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900;
+    margin-bottom: 16px;
+  }
+  .preview-visual {
+    min-height: 260px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--preview-soft), #f8fafc 60%);
+    border: 1px solid #dbe4ee;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--preview-color, #00d4ff);
+    font-weight: 900;
+  }
+  .preview-nav {
+    min-height: 72px;
+    padding: 0 clamp(24px, 5vw, 72px);
+    display: flex; align-items: center; gap: 22px;
+    background: #fff;
+    border-bottom: 1px solid #e8eef5;
+  }
+  .preview-brand {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: #0f172a;
+  }
+  .preview-nav-links {
+    display: flex; gap: 18px;
+    margin-left: auto;
+    color: #64748b;
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .preview-form {
+    display: grid;
+    gap: 12px;
+  }
+  .preview-input {
+    height: 42px;
+    border: 1px solid #dbe4ee;
+    border-radius: 6px;
+    background: #f8fafc;
+  }
+  .preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 24px;
+    overflow: hidden;
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px #e2e8f0;
+  }
+  .preview-table th,
+  .preview-table td {
+    padding: 13px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+  }
+  .preview-table th {
+    background: var(--preview-soft);
+    color: #0f172a;
+  }
+  .preview-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 26px;
+  }
+  .preview-metric {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 18px;
+    background: #fff;
+  }
+  .preview-chart {
+    grid-column: span 2;
+    min-height: 180px;
+    display: flex;
+    align-items: end;
+    gap: 8px;
+  }
+  .preview-chart span {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    background: var(--preview-color, #00d4ff);
+    opacity: 0.7;
+  }
+  .preview-footer {
+    background: #0f172a;
+    color: #e2e8f0;
+  }
+  .preview-footer p { color: #94a3b8; }
+  .preview-empty {
+    min-height: 340px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    font-weight: 700;
+  }
+
+  @media (max-width: 760px) {
+    #toolbar { overflow-x: auto; }
+    .canvas-actions {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .preview-grid-2,
+    .preview-card-grid,
+    .preview-dashboard-grid {
+      grid-template-columns: 1fr;
+    }
+    .preview-chart { grid-column: span 1; }
+    .preview-nav {
+      flex-wrap: wrap;
+      padding-top: 14px;
+      padding-bottom: 14px;
+    }
+    .preview-nav-links {
+      width: 100%;
+      margin-left: 0;
+      flex-wrap: wrap;
+    }
+    #addSectionModal .modal-dialog {
+      width: min(420px, 92vw);
+      max-width: min(420px, 92vw);
+    }
+  }
+
+  /* Drag handle */
+  .drag-handle {
+    cursor: grab;
+    color: rgba(255,255,255,0.2);
+    margin-right: 4px;
+    font-size: 14px;
+  }
+  .drag-handle:active { cursor: grabbing; }
+</style>
+
+<!-- ═══════════════════════════════════════════════ TOP BAR ═ -->
+<div id="top-bar">
+  <!-- Brand -->
+  <a href="/" style="text-decoration:none;display:flex;align-items:center;gap:10px;">
+    <div style="font-family:var(--font-display);font-size:1rem;font-weight:900;letter-spacing:0.2em;color:var(--accent-cyan);text-shadow:0 0 15px rgba(0,212,255,0.5);">VANILLA</div>
+    <div style="width:1px;height:20px;background:var(--border-cyan);"></div>
+    <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);letter-spacing:0.1em;">BUILDER</div>
+  </a>
+
+  <!-- Template info -->
+  <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);letter-spacing:0.08em;margin-left:8px;">
+    TEMPLATE: <span id="template-name-display" style="color:var(--accent-cyan);">—</span>
+  </div>
+
+  <!-- Spacer -->
+  <div style="flex:1;"></div>
+
+  <!-- Actions -->
+  <div style="display:flex;gap:8px;align-items:center;">
+    <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);letter-spacing:0.06em;">DATA SOURCE: <span style="color:var(--accent-green);">GITHUB JSON ◉</span></div>
+    <div style="width:1px;height:20px;background:var(--border-cyan);"></div>
+    <button class="btn-nexus btn-nexus-sm" onclick="window.location.href='/'">← Templates</button>
+    <button class="btn-nexus btn-nexus-sm btn-nexus-filled" onclick="showExportModal()">⬆ Export</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ TOOLBAR ═ -->
+<div id="toolbar">
+  <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);letter-spacing:0.1em;">PAGE:</div>
+  <div id="current-page-breadcrumb" style="font-family:var(--font-mono);font-size:0.65rem;color:var(--accent-cyan);">—</div>
+  <div style="flex:1;"></div>
+  <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);">SECTIONS: <span id="section-count-badge">0</span></div>
+  <div style="width:1px;height:20px;background:var(--border-cyan);"></div>
+  <button class="btn-nexus btn-nexus-sm" onclick="showPagePreview()" id="preview-page-toolbar-btn" disabled>
+    <i data-feather="eye" style="width:12px;height:12px;margin-right:4px;"></i> Preview
+  </button>
+  <button class="btn-nexus btn-nexus-sm" onclick="showAddSectionModal()" id="add-section-toolbar-btn">+ Add Section</button>
+  <button class="btn-nexus btn-nexus-sm btn-nexus-purple" onclick="clearPageSections()" id="clear-sections-btn">✕ Clear Page</button>
+</div>
+
+<!-- ═══════════════════════════════════════════════ WORKSPACE ═ -->
+<div id="workspace">
+
+  <!-- Left Sidebar -->
+  <div id="sidebar">
+    <div id="sidebar-header">
+      <div style="font-family:var(--font-display);font-size:0.62rem;letter-spacing:0.15em;color:var(--accent-cyan);text-transform:uppercase;margin-bottom:10px;">
+        ◈ Pages
+      </div>
+      <button class="btn-nexus btn-nexus-sm w-100" onclick="showAddPageModal(null)">+ Add Page</button>
+    </div>
+
+    <!-- Pages Tree -->
+    <div id="pages-tree">
+      <!-- Rendered by JS -->
+    </div>
+
+    <div id="sidebar-footer">
+      <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);text-align:center;letter-spacing:0.08em;">
+        PAGES: <span id="page-count" style="color:var(--accent-cyan);">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Canvas -->
+  <div id="canvas">
+    <div id="canvas-header">
+      <div>
+        <div style="font-family:var(--font-display);font-size:0.62rem;letter-spacing:0.15em;color:var(--text-muted);text-transform:uppercase;">Canvas</div>
+        <div id="canvas-page-title" style="font-family:var(--font-body);font-size:1.2rem;font-weight:600;color:var(--text-primary);">Select a page</div>
+      </div>
+      <div class="canvas-actions">
+        <button class="btn-nexus" onclick="showPagePreview()" id="preview-page-canvas-btn" style="display:none;">
+          <i data-feather="eye" style="width:14px;height:14px;margin-right:6px;"></i> Preview
+        </button>
+        <button class="btn-nexus" onclick="showAddSectionModal()" id="add-section-canvas-btn" style="display:none;">
+          ＋ &nbsp; Add Section
+        </button>
+      </div>
+    </div>
+
+    <!-- Sections list -->
+    <div id="sections-container">
+      <!-- Empty state -->
+      <div id="canvas-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="color:var(--text-muted);margin-bottom:16px;opacity:0.4;">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/>
+        </svg>
+        <div style="font-family:var(--font-display);font-size:0.75rem;letter-spacing:0.15em;color:var(--text-muted);margin-bottom:8px;">NO PAGE SELECTED</div>
+        <div style="font-size:0.85rem;color:var(--text-muted);opacity:0.6;">Select a page from the sidebar to begin building</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ STATUS BAR ═ -->
+<div id="status-bar">
+  <div class="status-seg">
+    <div class="status-dot" style="width:6px;height:6px;border-radius:50%;background:var(--accent-green);box-shadow:0 0 6px var(--accent-green);animation:blink 2s infinite;"></div>
+    <span>VANILLA BUILDER</span>
+  </div>
+  <span class="status-sep">|</span>
+  <div class="status-seg"><span>PAGES: <span id="sb-pages">0</span></span></div>
+  <span class="status-sep">|</span>
+  <div class="status-seg"><span>SECTIONS: <span id="sb-sections">0</span></span></div>
+  <span class="status-sep">|</span>
+  <div class="status-seg"><span style="color:var(--accent-cyan);">DATA: GITHUB JSON</span></div>
+  <div style="flex:1;"></div>
+  <div class="status-seg"><span id="sb-time"></span></div>
+</div>
+
+<!-- ═══════════════════════════════════════ ADD PAGE MODAL ═ -->
+<div class="modal fade" id="addPageModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <div style="font-family:var(--font-display);font-size:0.8rem;letter-spacing:0.15em;color:var(--accent-cyan);text-transform:uppercase;">
+          ◈ Add New Page
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-3">
+        <div style="font-family:var(--font-mono);font-size:0.62rem;color:var(--text-muted);margin-bottom:6px;letter-spacing:0.08em;">PAGE NAME</div>
+        <input type="text" class="form-control" id="new-page-name" placeholder="e.g. About Us" />
+        <div id="parent-page-display" style="display:none;margin-top:12px;font-family:var(--font-mono);font-size:0.62rem;color:var(--text-muted);">
+          SUBPAGE OF: <span id="parent-page-name" style="color:var(--accent-purple);"></span>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn-nexus btn-nexus-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn-nexus btn-nexus-sm btn-nexus-filled" onclick="submitAddPage()">Create Page</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ ADD SECTION MODAL ═ -->
+<div class="modal fade" id="addSectionModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <div style="font-family:var(--font-display);font-size:0.8rem;letter-spacing:0.15em;color:var(--accent-cyan);text-transform:uppercase;">
+          ◈ Add Section
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div style="font-family:var(--font-mono);font-size:0.62rem;color:var(--text-muted);margin-bottom:14px;letter-spacing:0.08em;">
+          SELECT SECTION TYPE — POSITION RULES ENFORCED AUTOMATICALLY
+        </div>
+        <div id="section-options-list">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ PREVIEW MODAL ═ -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-xl modal-preview-dialog">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <div>
+          <div style="font-family:var(--font-display);font-size:0.8rem;letter-spacing:0.15em;color:var(--accent-cyan);text-transform:uppercase;">
+            ◈ Preview
+          </div>
+          <div id="preview-page-title" style="font-family:var(--font-body);font-size:1rem;color:var(--text-primary);margin-top:2px;">Selected Page</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="preview-shell">
+          <div class="preview-browser-bar">
+            <span class="preview-dot"></span>
+            <span class="preview-dot"></span>
+            <span class="preview-dot"></span>
+            <div class="preview-address" id="preview-page-url">/preview</div>
+          </div>
+          <div id="page-preview-output" class="page-preview-output"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ EXPORT MODAL ═ -->
+<div class="modal fade" id="exportModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <div style="font-family:var(--font-display);font-size:0.8rem;letter-spacing:0.15em;color:var(--accent-cyan);text-transform:uppercase;">
+          ◈ Export Builder State
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);margin-bottom:10px;letter-spacing:0.08em;">CURRENT STATE (JSON)</div>
+        <pre id="export-json" style="background:rgba(0,212,255,0.03);border:1px solid var(--border-cyan);border-radius:8px;padding:16px;font-family:var(--font-mono);font-size:0.65rem;color:var(--accent-cyan);max-height:400px;overflow:auto;white-space:pre-wrap;"></pre>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn-nexus btn-nexus-sm" onclick="copyExport()">Copy JSON</button>
+        <button class="btn-nexus btn-nexus-sm btn-nexus-filled" onclick="downloadExport()">⬇ Download</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
